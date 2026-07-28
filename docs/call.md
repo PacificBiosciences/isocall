@@ -28,20 +28,33 @@ isocall call \
 | Argument | Default | Description |
 |----------|---------|-------------|
 | `--threads` | 1 | Number of threads to use |
-| `--config` | none | Path to TOML configuration file |
+| `--config` | `default` | Configuration preset (`default`, `yolo`) or path to a TOML file |
 
 
 ## Configuration file
 
-The `call` command supports configuration via a TOML file, allowing you to set
-parameters of various heuristics used by the method. CLI arguments take
-precedence over config file values.
+All method parameters are configured exclusively through `--config`, which
+accepts either a preset name or a path to a TOML file. When omitted, the
+`default` preset is used.
+
+### Presets
+
+| Preset | Description |
+|--------|-------------|
+| `default` | Use the default configuration. All filters are turned on. |
+| `yolo` | All optional filters are turned off. Read-support thresholds (`sampling.min_reads_per_isoform`, `mono_exonic_caller.min_support`) are kept at their defaults to avoid calling  isoforms supported by one or few reads. |
+
+The names `default` and `yolo` are reserved for presets. A configuration file
+may not use `default` or `yolo` as its file stem: `yolo`, `yolo.toml`,
+`configs/yolo`, and `default.toml` all result in an error.
+
+### TOML configuration file
 
 A fully documented example configuration file is provided at [examples/config.toml](../examples/config.toml).
 
-The `--internal-priming-filter` and `--relative-abundance-filter` flags accept
-`on` or `off`. Setting either flag to `off` disables that filter regardless of
-the config file.
+Each filter is enabled by default; set `enabled = false` in its section to
+disable it. Omitting a section entirely leaves that component at its defaults
+(so an empty config file behaves identically to no config file).
 
 ### Example configuration
 
@@ -79,11 +92,11 @@ terminal_trim_fraction = 0.10 # Ignore the most extreme 10% of read-supported en
 
 The sampling section controls read support thresholds and downsampling behavior.
 
-| CLI Argument | Config Key | Default | Description |
-|--------------|------------|---------|-------------|
-| `--min-reads-per-isoform` | `min_reads_per_isoform` | 3 | Minimum reads required to consider an isoform |
-| `--min-read-fraction` | `min_read_fraction` | 0.99 | Sample bundles until they cover at least this fraction of reads for each gene |
-| `--max-bundles-per-gene` | `max_bundles_per_gene` | 10000 | Upper bound on bundles retained for each gene after read-fraction sampling |
+| Config Key | Default | Description |
+|------------|---------|-------------|
+| `min_reads_per_isoform` | 3 | Minimum reads required to consider an isoform |
+| `min_read_fraction` | 0.99 | Sample bundles until they cover at least this fraction of reads for each gene |
+| `max_bundles_per_gene` | 10000 | Upper bound on bundles retained for each gene after read-fraction sampling |
 
 Note that bundles overlapping multiple genes are assigned to the highest-expressed gene for sampling.
 
@@ -114,13 +127,13 @@ artifacts of internal priming during reverse transcription. It works like so:
 
 ### Parameters
 
-| CLI Argument | Config Key | Default | Description |
-|--------------|------------|---------|-------------|
-| `--internal-priming-filter` | `enabled` | `on` / `true` | Enable or disable the filter |
-| `--internal-priming-filter-window` | `window` | 20 | Size of the downstream window to analyze (bp) |
-| `--internal-priming-filter-fraction` | `fraction` | 0.60 | A-content threshold (proportion, 0.0-1.0) |
-| `--internal-priming-filter-run-length` | `run_length` | 6 | Minimum consecutive A's to trigger filtering |
-| `--internal-priming-filter-rescue-distance` | `rescue_distance` | 25 | Max distance to annotated TTS for rescue (bp) |
+| Config Key | Default | Description |
+|------------|---------|-------------|
+| `enabled` | `true` | Enable or disable the filter (`false` turns it off) |
+| `window` | 20 | Size of the downstream window to analyze (bp) |
+| `fraction` | 0.60 | A-content threshold (proportion, 0.0-1.0) |
+| `run_length` | 6 | Minimum consecutive A's to trigger filtering |
+| `rescue_distance` | 25 | Max distance to annotated TTS for rescue (bp) |
 
 ## Relative abundance filter
 
@@ -147,11 +160,11 @@ transcript is filtered out.
 
 ### Parameters
 
-| CLI Argument | Config Key | Default | Description |
-|--------------|------------|---------|-------------|
-| `--relative-abundance-filter` | `enabled` | `on` / `true` | Enable or disable the filter |
-| `--relative-abundance-filter-max-distance` | `max_distance` | 20 | Maximum structural distance to compare transcripts (only pairs within this distance are considered) |
-| `--relative-abundance-filter-abundance-base` | `abundance_base` | 0.1 | Base for the distance-dependent threshold: filter when relative abundance <= `abundance_base`^((distance−1)/5) |
+| Config Key | Default | Description |
+|------------|---------|-------------|
+| `enabled` | `true` | Enable or disable the filter (`false` turns it off) |
+| `max_distance` | 20 | Maximum structural distance to compare transcripts (only pairs within this distance are considered) |
+| `abundance_base` | 0.1 | Base for the distance-dependent threshold: filter when relative abundance <= `abundance_base`^((distance−1)/5) |
 
 ## Multi-exonic caller configuration
 

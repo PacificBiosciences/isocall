@@ -71,10 +71,10 @@ And finally call the isoforms:
 isocall call --merged-profile merged.gz --known-isoforms ref_seq.isoforms.gz --reference hg38.fa --output-prefix merged
 ```
 
-The `isocall call` step is tunable. You can relax or adjust calling and
-filtering thresholds through CLI parameters or a TOML config file. The default
-settings are intentionally more stringent; see
-[`docs/call.md`](docs/call.md) and [`examples/config.toml`](examples/config.toml).
+You can configure `isocall call` by adjusting calling and filtering thresholds
+through `--config`, which accepts either a preset name (`default`, `yolo`) or a
+path to a TOML config file. See [`docs/call.md`](docs/call.md) and
+[`examples/config.toml`](examples/config.toml).
 
 This produces:
 
