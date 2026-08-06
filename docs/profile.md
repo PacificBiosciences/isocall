@@ -53,14 +53,9 @@ The sample identifier is determined in the following order:
 
 ## Output format
 
-The command produces a BGZF-compressed, gzip-compatible file containing:
+The command writes a transcriptome profile as a BGZF-compressed,
+gzip-compatible file, see the
+[transcriptome profile specification](profile-format.md) for details.
 
-1. Header section with metadata:
-   - `#ID` line: Sample identifier
-   - `#CR` lines: Chromosome names and lengths
-
-2. Body: Encoded read bundles representing exon structures extracted from the
-   alignments
-
-These single-sample profiles are designed to be merged
-together using the `isocall merge` command.
+These single-sample transcriptome profiles are designed to be combined into a
+merged profile with `isocall merge`.

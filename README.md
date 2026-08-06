@@ -2,8 +2,8 @@
 
 <p align="center">Isocall is a method to joint-call RNA isoforms across many PacBio IsoSeq samples.</p>
 
-> [!WARNING]
-> **Please note:** Isocall is currently in active development and should be used for experimentation and feedback.
+> [!WARNING] **Please note:** Isocall is currently in active development and
+> should be used for experimentation and feedback.
 
 Isocall works as a four-step workflow:
 
@@ -17,6 +17,7 @@ Isocall works as a four-step workflow:
 | Name                 | Affiliation     |
 |----------------------|-----------------|
 | Egor Dolzhenko       | PacBio          |
+| Tom Mokveld          | PacBio          |
 | Jocelyne Bruand      | PacBio          |
 | Yerbol Kurmangaliyev | Brandeis U.     |
 | Megan Schertzer      | U. of Virginia  |
@@ -51,7 +52,8 @@ Prepare known isoforms from RefSeq, GENCODE, or another annotation set:
 isocall prep-isoforms --gtf hg38.ncbiRefSeq.gtf.gz --output ref_seq.isoforms.gz
 ```
 
-Suppose the dataset consists of three samples, `sampleA`, `sampleB`, and `sampleC`. Generate one profile per sample:
+Suppose the dataset consists of three samples, `sampleA`, `sampleB`, and
+`sampleC`. Generate one profile per sample:
 
 ```bash
 isocall profile --reads sampleA.bam --sample sampleA --output sampleA.gz
@@ -84,7 +86,7 @@ This produces:
 
 ## Requirements and Notes
 
-- `isocall prep-isoforms`, `isocall profile`, and `isocall merge` currently emit BGZF-compressed, gzip-compatible output and expect output paths ending in `.gz`
+- `isocall prep-isoforms`, `isocall profile`, and `isocall merge` currently write BGZF-compressed, gzip-compatible output and expect output paths ending in `.gz`
 - The `--reference` argument requires an indexed FASTA file (with a corresponding `.fai` index)
 - Passing `--sample` to `isocall profile` is recommended when sample names are not cleanly encoded in the BAM header
 - `isocall call` has many adjustable thresholds and filters; if sensitivity is too low for your use case, review the calling parameters before changing the upstream workflow
@@ -93,23 +95,41 @@ This produces:
 ## Command Reference
 
 - [Preparing known isoforms with `isocall prep-isoforms`](docs/prep-isoforms.md)
-- [Generating transcription profiles with `isocall profile`](docs/profile.md)
+- [Generating transcriptome profiles with `isocall profile`](docs/profile.md)
 - [Merging profiles with `isocall merge`](docs/merge.md)
 - [Calling isoforms with `isocall call`](docs/call.md)
 - [Assigning reads to transcripts with `isocall assign-reads`](docs/assign-reads.md)
 
-The CLI also exposes `isocall filter`, but the current implementation is not complete and should not be treated as a supported workflow step yet.
+The CLI also exposes `isocall filter`, but the current implementation is not
+complete and should not be treated as a supported workflow step yet.
 
 ## Need help?
 
-If you notice any missing features, bugs, or need assistance with analyzing the output of isocall, please don't hesitate to open a GitHub issue or reach out to the authors by [email](mailto:edolzhenko@pacificbiosciences.com).
+If you notice any missing features, bugs, or need assistance with analyzing the
+output of isocall, please don't hesitate to open a GitHub issue or reach out to
+the authors by [email](mailto:edolzhenko@pacificbiosciences.com).
 
 ## Support information
 
-Isocall is a pre-release software intended for research use only and not for use in diagnostic procedures. While efforts have been made to ensure that isocall lives up to the quality that PacBio strives for, we make no warranty regarding this software.
+Isocall is a pre-release software intended for research use only and not for use
+in diagnostic procedures. While efforts have been made to ensure that isocall
+lives up to the quality that PacBio strives for, we make no warranty regarding
+this software.
 
-As isocall is not covered by any service level agreement or the like, please do not contact a PacBio Field Applications Scientists or PacBio Customer Service for assistance with any isocall release. Please report all issues through GitHub instead. We make no warranty that any such issue will be addressed, to any extent or within any time frame.
+As isocall is not covered by any service level agreement or the like, please do
+not contact a PacBio Field Applications Scientists or PacBio Customer Service
+for assistance with any isocall release. Please report all issues through GitHub
+instead. We make no warranty that any such issue will be addressed, to any
+extent or within any time frame.
 
 ### DISCLAIMER
 
-THIS WEBSITE AND CONTENT AND ALL SITE-RELATED SERVICES, INCLUDING ANY DATA, ARE PROVIDED "AS IS," WITH ALL FAULTS, WITH NO REPRESENTATIONS OR WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING, BUT NOT LIMITED TO, ANY WARRANTIES OF MERCHANTABILITY, SATISFACTORY QUALITY, NON-INFRINGEMENT OR FITNESS FOR A PARTICULAR PURPOSE. YOU ASSUME TOTAL RESPONSIBILITY AND RISK FOR YOUR USE OF THIS SITE, ALL SITE-RELATED SERVICES, AND ANY THIRD PARTY WEBSITES OR APPLICATIONS. NO ORAL OR WRITTEN INFORMATION OR ADVICE SHALL CREATE A WARRANTY OF ANY KIND. ANY REFERENCES TO SPECIFIC PRODUCTS OR SERVICES ON THE WEBSITES DO NOT CONSTITUTE OR IMPLY A RECOMMENDATION OR ENDORSEMENT BY PACIFIC BIOSCIENCES.
+THIS WEBSITE AND CONTENT AND ALL SITE-RELATED SERVICES, INCLUDING ANY DATA, ARE
+PROVIDED "AS IS," WITH ALL FAULTS, WITH NO REPRESENTATIONS OR WARRANTIES OF ANY
+KIND, EITHER EXPRESS OR IMPLIED, INCLUDING, BUT NOT LIMITED TO, ANY WARRANTIES
+OF MERCHANTABILITY, SATISFACTORY QUALITY, NON-INFRINGEMENT OR FITNESS FOR A
+PARTICULAR PURPOSE. YOU ASSUME TOTAL RESPONSIBILITY AND RISK FOR YOUR USE OF
+THIS SITE, ALL SITE-RELATED SERVICES, AND ANY THIRD PARTY WEBSITES OR
+APPLICATIONS. NO ORAL OR WRITTEN INFORMATION OR ADVICE SHALL CREATE A WARRANTY
+OF ANY KIND. ANY REFERENCES TO SPECIFIC PRODUCTS OR SERVICES ON THE WEBSITES DO
+NOT CONSTITUTE OR IMPLY A RECOMMENDATION OR ENDORSEMENT BY PACIFIC BIOSCIENCES.

@@ -29,10 +29,14 @@ Provide exactly one of `--profiles` or `--profile-list`.
 
 ## Input requirements and validation
 
-- Input profiles must have consistent chromosome lengths. If the same
-  chromosome has different lengths across inputs, merge fails.
+- Sample identifiers must be unique across all inputs.
+- Shared contigs must have identical lengths.
+- The listed `#CR` contig orders must be mutually compatible. Merge accepts
+  profiles containing different contig subsets, but rejects a cycle where no
+  global order can satisfy all inputs.
 - `--output` must end with `.gz`.
-- Sample order is preserved from the `--profiles` argument list.
+- Sample order is preserved from the `--profiles` argument list,
+  including when an input is already a merged profile.
 - `--io-threads` defaults to `2` because `1` disables the HTSlib thread pool
   entirely, while `2` enables parallel BGZF IO with modest CPU overhead.
 - BGZF inputs can use parallel decompression; plain gzip inputs are still
@@ -46,13 +50,8 @@ Provide exactly one of `--profiles` or `--profile-list`.
 
 ## Output format
 
-The merged profile is a BGZF-compressed, gzip-compatible file with:
-
-1. Header section:
-   - One `#ID` line per sample
-   - `#CR` lines with chromosome names and lengths
-2. Body:
-   - Encoded merged read bundles used by `isocall call`
+The merged profile is a BGZF-compressed, gzip-compatible file, see the
+[transcriptome profile specification](profile-format.md) for details.
 
 ## Next step
 

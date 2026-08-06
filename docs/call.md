@@ -30,7 +30,6 @@ isocall call \
 | `--threads` | 1 | Number of threads to use |
 | `--config` | `default` | Configuration preset (`default`, `yolo`) or path to a TOML file |
 
-
 ## Configuration file
 
 All method parameters are configured exclusively through `--config`, which
@@ -217,6 +216,11 @@ identifier followed by a transcript counter:
 
 For example, a novel transcript assigned to `GENE1` is reported as
 `GENE1|T1`.
+
+When a novel exon chain must be assigned by Jaccard overlap and multiple known
+transcripts share the maximum score, Isocall uses the lexicographically
+smallest `(gene_id, transcript_id, gene_name)` tuple. The same tie policy
+selects among known transcripts with identical exon chains.
 
 Novel genes use their genomic span and strand:
 
