@@ -41,15 +41,17 @@ accepts either a preset name or a path to a TOML file. When omitted, the
 | Preset | Description |
 |--------|-------------|
 | `default` | Use the default configuration. All filters are turned on. |
-| `yolo` | All optional filters are turned off. Read-support thresholds (`sampling.min_reads_per_isoform`, `mono_exonic_caller.min_support`) are kept at their defaults to avoid calling  isoforms supported by one or few reads. |
+| `yolo` | All optional filters are turned off and the contained caller is turned on. Read-support thresholds (`sampling.min_reads_per_isoform`, `mono_exonic_caller.min_support`) are kept at their defaults; `sampling.min_read_fraction` is set to `1.0`. |
 
 The names `default` and `yolo` are reserved for presets. A configuration file
 may not use `default` or `yolo` as its file stem: `yolo`, `yolo.toml`,
 `configs/yolo`, and `default.toml` all result in an error.
 
-### TOML configuration file
+The configuration for each preset is provided at
+[examples/config-default.toml](../examples/config-default.toml) and
+[examples/config-yolo.toml](../examples/config-yolo.toml).
 
-A fully documented example configuration file is provided at [examples/config.toml](../examples/config.toml).
+### TOML configuration file
 
 Each filter is enabled by default; set `enabled = false` in its section to
 disable it. Omitting a section entirely leaves that component at its defaults
@@ -77,6 +79,13 @@ enabled = true              # Set to false to disable the filter
 max_distance = 20           # Max distance to compare transcripts
 abundance_base = 0.1        # Relative abundance threshold
 
+[rt_switching_filter]
+enabled = true              # Set to false to disable the filter
+min_length = 7              # Shortest match that flags a junction (bp)
+offset_mismatch_rate = 0.35 # Edits allowed per base of match beyond min_length
+max_shift = 2               # Largest donor/acceptor window offset searched (bp)
+allow_indel = true          # Allow one single-base indel within a match
+
 [mono_exonic_caller]
 max_3p_gap = 20             # Max gap (bp) between adjacent 3′ ends within one cluster
 min_support = 10            # Minimum total read count for a cluster to be called
@@ -85,6 +94,11 @@ five_prime_trim_fraction = 0.05 # Fraction of outermost 5′ read-end observatio
 [multi_exonic_caller]
 extend_known_ends = false   # Extend known isoform ends based on reads
 terminal_trim_fraction = 0.10 # Ignore the most extreme 10% of read-supported ends on each side
+
+[contained_caller]
+enabled = true
+min_support = 3             # Reads required to call a contained chain
+min_introns = 1             # Minimum introns a contained chain must have
 ```
 
 ## Sampling configuration
@@ -122,7 +136,11 @@ artifacts of internal priming during reverse transcription. It works like so:
    - There is a run of As satisfying the run length threshold (default: 6)
 
 3. Flagged isoforms are not filtered if their TTS is within the rescue
-   distance (default: 25 bp) of an annotated TTS from known isoforms.
+   distance (default: 25 bp) of the annotated TTS of a known isoform of the
+   same gene, on the same strand, that the reads identified. Annotated
+   coordinates are used even when `extend_known_ends` reports that isoform with
+   extended ends or merges it with another isoform that has the same intron
+   chain.
 
 ### Parameters
 
@@ -165,13 +183,59 @@ transcript is filtered out.
 | `max_distance` | 20 | Maximum structural distance to compare transcripts (only pairs within this distance are considered) |
 | `abundance_base` | 0.1 | Base for the distance-dependent threshold: filter when relative abundance <= `abundance_base`^((distance−1)/5) |
 
+## RT-switching filter
+
+Reverse transcriptase may release its RNA template mid-synthesis and re-attach
+elsewhere. Re-attachment requires the synthesized strand to base pair with the
+new position, so the two positions must share sequence. The cDNA that results
+carries a gap that looks like an intron. The RT-switching filter removes novel
+isoforms carrying such a junction.
+
+![RT switching and the test the filter applies](rt-switching.png)
+
+**(A)** Reverse transcriptase copies the template from its 3′ end, right to
+left here. On reaching the right-hand copy of a direct repeat it releases the
+template, and then re-anneals to the left-hand copy, where synthesis continues.
+**(B)** The filter compares 20 bp window centred on each splice site of the
+junction. In this example they share a 14-column match, with one mismatch and
+one single-base indel. Two edits are within the allowance of
+`floor(0.35 * (14 − 7)) = 2`, so the junction is flagged as an artifact.
+
+1. Known isoforms are always retained.
+
+2. A junction of a novel isoform is tested only if neither of its boundaries is
+   a splice site used by an annotated isoform, and its intron is at least 20
+   bases.
+
+3. A tested junction is flagged when two 20 bp windows centred on the splice site
+   share a fuzzy match. The windows are searched for a match whose donor-side span
+   touches the splice site, with the acceptor window offset by up to `max_shift`
+   bases. A match of `L` columns is accepted if `L` is at least `min_length` and
+   carries at most `floor(offset_mismatch_rate × (L − min_length))` edits, counting
+   mismatches and, a single-base indel (when `allow_indel` is set). At the default
+   settings, a 7-base match must be perfect, 10 bases may carry one edit, 13 two,
+   16 three and 19 four.
+
+4. A novel isoform carrying at least one flagged junction is dropped.
+
+### Parameters
+
+| Config Key | Default | Description |
+|------------|---------|-------------|
+| `enabled` | `true` | Enable or disable the filter (`false` turns it off) |
+| `min_length` | 7 | Shortest match that flags a junction (bp); a match of exactly this length must be perfect. Between 1 and 20 |
+| `offset_mismatch_rate` | 0.35 | Edits allowed per base of match beyond `min_length`. Greater than 0 and less than 1; resolved to 0.001 |
+| `max_shift` | 2 | Largest offset between the donor and acceptor windows searched (bp). At most 9 |
+| `allow_indel` | `true` | Allow one single-base indel within a match |
+
+
 ## Multi-exonic caller configuration
 
 These parameters control behavior of multi-exon isoform calling. They are only configurable via the config file.
 
 | Config Key | Default | Description |
 |------------|---------|-------------|
-| `extend_known_ends` | `false` | Whether to extend known isoform terminal exon coordinates based on reads. When enabled, identified known isoforms are extended, but never shrunk, according to the specified trim fraction. |
+| `extend_known_ends` | `false` | Whether to extend known isoform terminal exon coordinates based on reads. When enabled, each intron chain matched by reads is reported once: the shortest known transcript with that chain that contains the trimmed read span is reported as known; if none contains it, the known transcript needing the least extension (ties: shortest, then transcript id) is extended to cover the span and reported as novel. Ends are never shrunk. Single-exon transcripts are not affected. |
 | `terminal_trim_fraction` | `0.10` | Fraction of the most extreme read-supported ends to ignore on each side when calling multi-exon isoform ends. `0.10` ignores the outermost 10%; `0.0` uses the full observed span. |
 
 ## Mono-exonic caller configuration
@@ -191,6 +255,25 @@ the outermost 5′ read ends.
 | `min_support` | 10 | Minimum total read count for a cluster to be called |
 | `five_prime_trim_fraction` | 0.05 | Fraction of outermost 5′ read-end observations to trim |
 
+## Contained caller
+
+A contained chain is a multi-exon chain whose introns form a contiguous
+sub-chain of a called isoform's introns, with terminal exons contained in the
+corresponding exons of that isoform (a truncated version of a called isoform).
+
+Reads supporting such a chain are discarded by default. If enabled, the
+contained caller turns them into isoform calls, with terminal coordinates
+estimated as for any other isoform (see
+`multi_exonic_caller.terminal_trim_fraction`).
+
+### Parameters
+
+| Config Key | Default | Description |
+|------------|---------|-------------|
+| `enabled` | `true` when the section is present | The caller is off unless `[contained_caller]` appears in the config (or the `yolo` preset is used) |
+| `min_support` | 3 | Minimum reads supporting a contained chain |
+| `min_introns` | 1 | Minimum introns a contained chain must contain |
+
 ## Outputs
 
 The command produces three output files:
@@ -198,9 +281,14 @@ The command produces three output files:
 1. `<prefix>.isoforms.gtf.gz`: BGZF-compressed, gzip-compatible GTF file
    containing all called isoforms
 2. `<prefix>.count_matrix.txt`: Per-sample read counts for each reported
-    transcript. Multi-exon transcripts count reads with the same full intron
-    chain; single-exon transcripts count single-exon reads fully contained
-    within the transcript exon.
+    transcript. Each read counts toward at most one transcript of its gene
+    (see [Read assignment](assign-reads.md#assignment-rule)): among the
+    transcripts with the same full intron chain (multi-exon reads) or the
+    single-exon transcripts fully containing the read (single-exon reads), the
+    read goes to the shortest transcript it fits inside, or, if it fits inside
+    none, to the one needing the least trimming of the read's ends. Reads that
+    could fit several transcripts therefore favor the shorter ones; summing the
+    rows of transcripts that share an intron chain gives that chain's total.
 3. `<prefix>.closest_known.txt`: A list of reported novel isoforms and the
    closest known isoforms (see below).
 

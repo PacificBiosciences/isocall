@@ -75,8 +75,9 @@ isocall call --merged-profile merged.gz --known-isoforms ref_seq.isoforms.gz --r
 
 You can configure `isocall call` by adjusting calling and filtering thresholds
 through `--config`, which accepts either a preset name (`default`, `yolo`) or a
-path to a TOML config file. See [`docs/call.md`](docs/call.md) and
-[`examples/config.toml`](examples/config.toml).
+path to a TOML config file. See [`docs/call.md`](docs/call.md),
+[`examples/config-default.toml`](examples/config-default.toml) and
+[`examples/config-yolo.toml`](examples/config-yolo.toml).
 
 This produces:
 

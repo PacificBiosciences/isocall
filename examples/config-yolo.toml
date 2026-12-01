@@ -1,0 +1,67 @@
+# Exact configuration for the `yolo` preset of isocall call.
+# Equivalent to `--config yolo`.
+#
+# All three optional filters (internal_priming_filter, relative_abundance_filter,
+# rt_switching_filter) are turned off, and the contained caller is turned on.
+# Read-support thresholds (sampling.min_reads_per_isoform and
+# mono_exonic_caller.min_support) are kept at their defaults, but
+# sampling.min_read_fraction is raised to 1.0.
+# This increases sensitivity, decreases precision.
+
+
+# Controls read support thresholds and downsampling behavior.
+[sampling]
+# Minimum reads required to consider an isoform.
+min_reads_per_isoform = 3
+
+# Sample bundles until they account for at least this fraction of reads for a gene.
+min_read_fraction = 1.0
+
+# Upper bound on bundles retained per gene after read-fraction sampling.
+max_bundles_per_gene = 10000
+
+
+# Internal priming filter: turned off.
+[internal_priming_filter]
+enabled = false
+
+# Relative abundance filter: turned off.
+[relative_abundance_filter]
+enabled = false
+
+# RT-switching filter: turned off.
+[rt_switching_filter]
+enabled = false
+
+
+# Controls gap-based clustering for single-exon isoform calling.
+[mono_exonic_caller]
+# Maximum gap (bp) between adjacent 3′ ends within one cluster.
+max_3p_gap = 20
+
+# Minimum total read count for a cluster to be reported as a candidate.
+min_support = 10
+
+# Fraction of outermost 5′ read-end observations to trim when setting the
+# 5′ boundary of a mono-exon candidate (removes outlier long reads).
+five_prime_trim_fraction = 0.05
+
+
+# Multi-exon isoform end calling.
+[multi_exonic_caller]
+# Extend known isoform ends when reads support longer ends.
+extend_known_ends = false
+
+# Ignore this fraction of the most extreme read-supported ends on each side.
+terminal_trim_fraction = 0.10
+
+
+# Contained chain calling.
+[contained_caller]
+enabled = true
+
+# Minimum reads supporting a contained chain.
+min_support = 3
+
+# Minimum introns a contained chain must contain.
+min_introns = 1
